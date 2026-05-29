@@ -10,6 +10,7 @@ This widget is based on default nice!view widget and adds additional information
 
 Differences with default nice!view widget:
 
+- horizontal view is added
 - WPM graph is removed
 - active profile is displayed as number instead of five circles
 
@@ -29,7 +30,7 @@ manifest:
   projects:
     - name: zmk
       remote: zmkfirmware
-      revision: main
+      revision: v0.3
       import: app/west.yml
     - name: zmk-nice-view-hid # <-- new entry
       remote: zzeneg
@@ -57,7 +58,7 @@ include:
 | Name                                | Description                                 | Default |
 | ----------------------------------- | ------------------------------------------- | ------- |
 | `CONFIG_NICE_VIEW_HID`              | Enable Nice!View HID widget                 | n       |
-| `CONFIG_NICE_VIEW_HID_HORIZONTAL`   | Use horizontal widget                       | n       |
+| `CONFIG_NICE_VIEW_HID_HORIZONTAL`   | Use horizontal view                         | n       |
 | `CONFIG_NICE_VIEW_HID_SHOW_LAYOUT`  | Show current layout                         | y       |
 | `CONFIG_NICE_VIEW_HID_LAYOUTS`      | Comma-separated list of layouts             | EN      |
 | `CONFIG_NICE_VIEW_HID_INVERTED`     | Invert widget colors                        | n       |
