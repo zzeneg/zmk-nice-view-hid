@@ -25,11 +25,11 @@ struct status_state {
     bool active_profile_bonded;
     uint8_t layer_index;
     const char *layer_label;
-#ifdef CONFIG_RAW_HID
     bool is_connected;
     uint8_t hour;
     uint8_t minute;
     uint8_t volume;
+#ifdef CONFIG_NICE_VIEW_HID_SHOW_LAYOUT
     uint8_t layout;
 #endif
 #else

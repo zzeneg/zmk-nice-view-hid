@@ -9,9 +9,6 @@ config NICE_VIEW_HID
     select LV_FONT_MONTSERRAT_18
     select LV_FONT_MONTSERRAT_22
 
-config NICE_VIEW_HID_TWO_PROFILES
-    bool "Limit displayed profiles to two"
-
 config NICE_VIEW_HID_SHOW_LAYOUT
     bool "Show layout"
     default y

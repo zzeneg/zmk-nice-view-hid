@@ -20,7 +20,7 @@
 ---
 include:
   - board: nice_nano_v2
-    shield: osprette nice_view_adapter nice_view_hid_adapter
+    shield: osprette nice_view_adapter nice_view_hid_adapter raw_hid_adapter
 
   - board: nice_nano_v2
     shield: corne_left nice_view_adapter nice_view_hid_adapter raw_hid_adapter

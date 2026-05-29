@@ -57,7 +57,6 @@ include:
 | Name                                | Description                                 | Default |
 | ----------------------------------- | ------------------------------------------- | ------- |
 | `CONFIG_NICE_VIEW_HID`              | Enable Nice!View HID widget                 | n       |
-| `CONFIG_NICE_VIEW_HID_TWO_PROFILES` | Show only two connected profiles as circles | n       |
 | `CONFIG_NICE_VIEW_HID_SHOW_LAYOUT`  | Show current layout                         | y       |
 | `CONFIG_NICE_VIEW_HID_LAYOUTS`      | Comma-separated list of layouts             | EN      |
 | `CONFIG_NICE_VIEW_HID_INVERTED`     | Invert widget colors                        | n       |

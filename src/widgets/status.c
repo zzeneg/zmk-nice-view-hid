@@ -23,9 +23,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/ble.h>
 #include <zmk/endpoints.h>
 #include <zmk/keymap.h>
-#ifdef CONFIG_RAW_HID
 #include <nice_view_hid/hid.h>
-#endif
 
 enum widget_children {
     WIDGET_TOP = 0,
@@ -93,23 +91,32 @@ static void draw_hid(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
 
     lv_draw_rect_dsc_t rect_black_dsc;
     init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
+    lv_draw_label_dsc_t label_volume;
+    init_label_dsc(&label_volume, LVGL_FOREGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_CENTER);
     lv_draw_label_dsc_t label_time;
     init_label_dsc(&label_time, LVGL_FOREGROUND, &lv_font_montserrat_22, LV_TEXT_ALIGN_CENTER);
     lv_draw_label_dsc_t label_layout;
     init_label_dsc(&label_layout, LVGL_FOREGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_CENTER);
-    lv_draw_label_dsc_t label_volume;
-    init_label_dsc(&label_volume, LVGL_FOREGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_CENTER);
 
     // Fill background
     lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
 
-#ifdef CONFIG_RAW_HID
-#define TEXT_OFFSET_Y (IS_ENABLED(CONFIG_NICE_VIEW_HID_SHOW_LAYOUT) ? 0 : 8)
     if (state->is_connected) {
         // Draw hid data
+        char volume[10] = {};
+        if (state->volume == 100) {
+            sprintf(volume, LV_SYMBOL_VOLUME_MAX " %i%%", state->volume);
+        } else if (state->volume == 0) {
+            sprintf(volume, LV_SYMBOL_MUTE " %i%%", state->volume);
+        } else {
+            sprintf(volume, LV_SYMBOL_VOLUME_MID " %i%%", state->volume);
+        }
+        
+        lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_volume, volume);
+        
         char time[10] = {};
         sprintf(time, "%02i:%02i", state->hour, state->minute);
-        lv_canvas_draw_text(canvas, 0, 0 + TEXT_OFFSET_Y, 68, &label_time, time);
+        lv_canvas_draw_text(canvas, 0, 23, CANVAS_SIZE, &label_time, time);
 
         char layout[10] = {};
 #ifdef CONFIG_NICE_VIEW_HID_SHOW_LAYOUT
@@ -127,19 +134,12 @@ static void draw_hid(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
         } else {
             sprintf(layout, "%i", state->layout);
         }
-
 #endif
-        lv_canvas_draw_text(canvas, 0, 27, 68, &label_layout, layout);
-
-        char volume[10] = {};
-        sprintf(volume, "vol: %i", state->volume);
-        lv_canvas_draw_text(canvas, 0, 50 - TEXT_OFFSET_Y, 68, &label_volume, volume);
-    } else
-#endif
-    {
-        lv_canvas_draw_text(canvas, 0, 0, 68, &label_time, "HID");
-        lv_canvas_draw_text(canvas, 0, 27, 68, &label_layout, "not");
-        lv_canvas_draw_text(canvas, 0, 50, 68, &label_volume, "found");
+        lv_canvas_draw_text(canvas, 0, 50, CANVAS_SIZE, &label_layout, layout);
+    } else {
+        lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_volume, "HID");
+        lv_canvas_draw_text(canvas, 0, 23, CANVAS_SIZE, &label_time, "not");
+        lv_canvas_draw_text(canvas, 0, 50, CANVAS_SIZE, &label_layout, "found");
     }
 
     // Rotate canvas
@@ -165,34 +165,12 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     // Fill background
     lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
 
-    // Draw circles
-#define ARC_OFFSET_Y 12
-#ifdef CONFIG_NICE_VIEW_HID_TWO_PROFILES
-    int circle_offsets[2][2] = {{17, 13 + ARC_OFFSET_Y}, {51, 13 + ARC_OFFSET_Y}};
-
-    for (int i = 0; i < 2; i++) {
-        bool selected = i == state->active_profile_index;
-
-        lv_canvas_draw_arc(canvas, circle_offsets[i][0], circle_offsets[i][1], 13, 0, 360,
-                           &arc_dsc);
-
-        if (selected) {
-            lv_canvas_draw_arc(canvas, circle_offsets[i][0], circle_offsets[i][1], 9, 0, 359,
-                               &arc_dsc_filled);
-        }
-
-        char label[2];
-        snprintf(label, sizeof(label), "%d", i + 1);
-        lv_canvas_draw_text(canvas, circle_offsets[i][0] - 8, circle_offsets[i][1] - 10, 16,
-                            (selected ? &label_dsc_black : &label_dsc), label);
-    }
-#else
-    lv_canvas_draw_arc(canvas, 34, 13 + ARC_OFFSET_Y, 13, 0, 360, &arc_dsc);
+    // Draw circle
+    lv_canvas_draw_arc(canvas, 34, 25, 13, 0, 360, &arc_dsc);
 
     char label[4];
     snprintf(label, sizeof(label), "%i", state->active_profile_index + 1);
-    lv_canvas_draw_text(canvas, 26, 3 + ARC_OFFSET_Y, 16, &label_dsc, label);
-#endif
+    lv_canvas_draw_text(canvas, 26, 15, 16, &label_dsc, label);
 
     // Rotate canvas
     rotate_canvas(canvas, cbuf);
@@ -215,9 +193,9 @@ static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status
 
         sprintf(text, "LAYER %i", state->layer_index);
 
-        lv_canvas_draw_text(canvas, 0, 5, 68, &label_dsc, text);
+        lv_canvas_draw_text(canvas, 0, 5, CANVAS_SIZE, &label_dsc, text);
     } else {
-        lv_canvas_draw_text(canvas, 0, 5, 68, &label_dsc, state->layer_label);
+        lv_canvas_draw_text(canvas, 0, 5, CANVAS_SIZE, &label_dsc, state->layer_label);
     }
 
     // Rotate canvas
@@ -318,8 +296,6 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state, laye
 
 ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
 
-#ifdef CONFIG_RAW_HID
-
 static struct is_connected_notification get_is_hid_connected(const zmk_event_t *eh) {
     struct is_connected_notification *notification = as_is_connected_notification(eh);
     if (notification) {
@@ -404,7 +380,6 @@ static void layout_update_cb(struct layout_notification layout) {
 ZMK_DISPLAY_WIDGET_LISTENER(widget_layout, struct layout_notification, layout_update_cb, get_layout)
 ZMK_SUBSCRIPTION(widget_layout, layout_notification);
 #endif
-#endif
 
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
@@ -430,15 +405,11 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     widget_battery_status_init();
     widget_output_status_init();
     widget_layer_status_init();
-#ifdef CONFIG_RAW_HID
     widget_is_connected_init();
     widget_time_init();
     widget_volume_init();
 #ifdef CONFIG_NICE_VIEW_HID_SHOW_LAYOUT
     widget_layout_init();
-#endif
-#else
-    draw_hid(widget->obj, widget->cbuf_hid, &widget->state);
 #endif
 
     return 0;

@@ -2,8 +2,6 @@
 
 #include <zmk/event_manager.h>
 
-#ifdef CONFIG_RAW_HID
-
 struct is_connected_notification {
     bool value;
 };
@@ -29,5 +27,4 @@ struct layout_notification {
 };
 
 ZMK_EVENT_DECLARE(layout_notification);
-#endif
 #endif
