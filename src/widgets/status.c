@@ -50,7 +50,11 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
     lv_obj_t *canvas = lv_obj_get_child(widget, WIDGET_TOP);
 
     lv_draw_label_dsc_t label_dsc;
+#ifdef CONFIG_NICE_VIEW_HID_HORIZONTAL
+    init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_LEFT);
+#else
     init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_18, LV_TEXT_ALIGN_RIGHT);
+#endif
     lv_draw_rect_dsc_t rect_black_dsc;
     init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
 
@@ -80,10 +84,14 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
         break;
     }
 
+#ifdef CONFIG_NICE_VIEW_HID_HORIZONTAL
+    lv_canvas_draw_text(canvas, 0, 50, CANVAS_SIZE, &label_dsc, output_text);
+#else
     lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_dsc, output_text);
 
     // Rotate canvas
     rotate_canvas(canvas, cbuf);
+#endif
 }
 
 static void draw_hid(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
@@ -142,8 +150,11 @@ static void draw_hid(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
         lv_canvas_draw_text(canvas, 0, 50, CANVAS_SIZE, &label_layout, "found");
     }
 
+
+#ifndef CONFIG_NICE_VIEW_HID_HORIZONTAL
     // Rotate canvas
     rotate_canvas(canvas, cbuf);
+#endif
 }
 
 static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
@@ -172,10 +183,13 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     snprintf(label, sizeof(label), "%i", state->active_profile_index + 1);
     lv_canvas_draw_text(canvas, 26, 15, 16, &label_dsc, label);
 
+#ifndef CONFIG_NICE_VIEW_HID_HORIZONTAL
     // Rotate canvas
     rotate_canvas(canvas, cbuf);
+#endif
 }
 
+#ifndef CONFIG_NICE_VIEW_HID_HORIZONTAL
 static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, WIDGET_BOTTOM);
 
@@ -201,6 +215,7 @@ static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status
     // Rotate canvas
     rotate_canvas(canvas, cbuf);
 }
+#endif
 
 static void set_battery_status(struct zmk_widget_status *widget,
                                struct battery_status_state state) {
@@ -277,7 +292,18 @@ static void set_layer_status(struct zmk_widget_status *widget, struct layer_stat
     widget->state.layer_index = state.index;
     widget->state.layer_label = state.label;
 
+#ifdef CONFIG_NICE_VIEW_HID_HORIZONTAL
+    lv_obj_t *bottom = lv_obj_get_child(widget->obj, WIDGET_BOTTOM);
+    if (state.label == NULL || strlen(state.label) == 0) {
+        char text[10] = {};
+        sprintf(text, "LAYER %i", state.index);
+        lv_label_set_text(bottom, text);
+    } else {
+        lv_label_set_text(bottom, state.label);
+    }
+#else
     draw_bottom(widget->obj, widget->cbuf3, &widget->state);
+#endif
 }
 
 static void layer_status_update_cb(struct layer_status_state state) {
@@ -386,20 +412,31 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     lv_obj_set_size(widget->obj, 160, 68);
 
     lv_obj_t *top = lv_canvas_create(widget->obj);
-    lv_obj_align(top, LV_ALIGN_TOP_RIGHT, 0, 0);
     lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
 
     lv_obj_t *hid = lv_canvas_create(widget->obj);
-    lv_obj_align(hid, LV_ALIGN_TOP_LEFT, 64, 0);
     lv_canvas_set_buffer(hid, widget->cbuf_hid, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
 
     lv_obj_t *middle = lv_canvas_create(widget->obj);
-    lv_obj_align(middle, LV_ALIGN_TOP_LEFT, -4, 0);
     lv_canvas_set_buffer(middle, widget->cbuf2, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+
+#ifdef CONFIG_NICE_VIEW_HID_HORIZONTAL
+    lv_obj_align(top, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_obj_align(hid, LV_ALIGN_TOP_LEFT, 46, 0);
+    lv_obj_align(middle, LV_ALIGN_TOP_RIGHT, 20, -12);
+
+    lv_obj_t *bottom = lv_label_create(widget->obj);
+    lv_obj_align(bottom, LV_ALIGN_BOTTOM_RIGHT, 0, 3);
+    lv_obj_set_style_text_color(bottom, LVGL_FOREGROUND, 0);
+#else
+    lv_obj_align(top, LV_ALIGN_TOP_RIGHT, 0, 0);
+    lv_obj_align(hid, LV_ALIGN_TOP_LEFT, 64, 0);
+    lv_obj_align(middle, LV_ALIGN_TOP_LEFT, -4, 0);
 
     lv_obj_t *bottom = lv_canvas_create(widget->obj);
     lv_obj_align(bottom, LV_ALIGN_TOP_LEFT, -44, 0);
     lv_canvas_set_buffer(bottom, widget->cbuf3, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+#endif
 
     sys_slist_append(&widgets, &widget->node);
     widget_battery_status_init();
